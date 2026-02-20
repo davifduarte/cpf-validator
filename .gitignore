@@ -1,0 +1,28 @@
+# Maven
+target/
+*.class
+*.jar
+*.war
+
+# EvoSuite
+evosuite-tests/
+evosuite-report/
+.evosuite/
+
+# PITest reports
+target/pit-reports/
+target/pit-reports-evosuite/
+
+# Docker
+.docker/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,58 @@
+x-base: &base
+  platform: linux/amd64
+  build:
+    context: .
+    dockerfile: Dockerfile
+  volumes:
+    - maven-cache:/root/.m2
+  working_dir: /app
+
+services:
+
+  compile:
+    <<: *base
+    command: mvn compile -q
+
+  evosuite:
+    <<: *base
+    volumes:
+      - maven-cache:/root/.m2
+      - ./src/test/java/com/cpf/evosuite:/app/evosuite-out
+    command: >
+      sh -c "mvn compile -q &&
+      java -jar /opt/evosuite.jar
+      -class com.cpf.CpfValidator
+      -projectCP target/classes
+      -criterion BRANCH
+      -Dsearch_budget=120
+      -Dtest_dir=evosuite-out"
+
+  test-llm:
+    <<: *base
+    command: mvn test -Dtest="CpfValidatorLLMTest" -DfailIfNoTests=false
+
+  test-evosuite:
+    <<: *base
+    command: mvn test -Dtest="CpfValidator_ESTest" -DfailIfNoTests=false
+
+  pitest-llm:
+    <<: *base
+    command: >
+      sh -c "mvn test-compile -q &&
+      mvn pitest:mutationCoverage
+      -DtargetClasses=com.cpf.CpfValidator
+      -DtargetTests=com.cpf.CpfValidatorLLMTest
+      -DtimestampedReports=false"
+
+  pitest-evosuite:
+    <<: *base
+    command: >
+      sh -c "mvn test-compile -q &&
+      mvn pitest:mutationCoverage
+      -DtargetClasses=com.cpf.CpfValidator
+      -DtargetTests=com.cpf.CpfValidator_ESTest
+      -Dpit.reportsDirectory=target/pit-reports-evosuite
+      -DtimestampedReports=false"
+
+volumes:
+  maven-cache:
